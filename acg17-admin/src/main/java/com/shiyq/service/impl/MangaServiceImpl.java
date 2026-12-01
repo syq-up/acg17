@@ -407,12 +407,14 @@ public class MangaServiceImpl extends ServiceImpl<MangaMapper, Manga> implements
         }
         Manga manga = new Manga();
         manga.setTitle(normalizeRequiredText(mangaUpdateDTO.getTitle(), "漫画标题", 255));
-        manga.setChineseTitle(normalizeOptionalText(
-                mangaUpdateDTO.getChineseTitle(), "漫画中文标题", 255));
         manga.setDescription(normalizeOptionalText(
                 mangaUpdateDTO.getDescription(), "漫画简介", 10000));
 
         LambdaUpdateWrapper<Manga> updateWrapper = new LambdaUpdateWrapper<>();
+        String chineseTitle = mangaUpdateDTO.getChineseTitle();
+        if (chineseTitle != null) {
+            updateWrapper.set(Manga::getChineseTitle, normalizeOptionalText(chineseTitle, "漫画中文标题", 255));
+        }
         updateWrapper.eq(Manga::getId, id)
                 .eq(Manga::getUserId, UserContext.requireCurrentUserId())
                 .eq(Manga::getDeleted, false);

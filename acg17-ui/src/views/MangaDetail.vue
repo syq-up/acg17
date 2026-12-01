@@ -48,7 +48,19 @@
 
         <!-- 漫画信息 -->
         <div class="manga-info">
-          <h1 class="manga-title">{{ displayTitle }}</h1>
+          <div class="manga-title-row">
+            <h1 class="manga-title">{{ displayTitle }}</h1>
+            <button
+              v-if="!manga.deleted"
+              type="button"
+              class="edit-btn"
+              title="编辑标题"
+              aria-label="编辑标题"
+              @click="editingTitle = true"
+            >
+              <icon icon="#icon-edit" class="edit-icon"></icon>
+            </button>
+          </div>
           <p v-if="showOriginalSubtitle" class="manga-original-title">{{ originalTitle }}</p>
 
           <div class="manga-meta" aria-label="漫画信息">
@@ -76,7 +88,7 @@
               </MangaTagPopover>
               <button
                 v-if="isTagManagementMode"
-                class="edit-tag-btn"
+                class="edit-btn"
                 type="button"
                 :title="`编辑${group.label}标签`"
                 :aria-label="`编辑${group.label}标签`"
@@ -203,6 +215,13 @@
     </template>
   </section>
 
+  <MangaTitleEditor
+    v-if="editingTitle && !manga.deleted"
+    :manga="manga"
+    @saved="Object.assign(manga, $event)"
+    @close="editingTitle = false"
+  />
+
   <manga-tag-editor
     v-if="activeTagCategory"
     :manga-id="manga.id"
@@ -220,6 +239,7 @@ import { computed, reactive, onMounted, onUnmounted, ref, nextTick, watch } from
 import { useRoute, useRouter } from 'vue-router'
 import Acg17Footer from '../components/Acg17Footer'
 import MangaTagEditor from '../components/manga-detail/MangaTagEditor.vue'
+import MangaTitleEditor from '../components/manga-detail/MangaTitleEditor.vue'
 import MangaTagPopover from '@/components/manga/MangaTagPopover.vue'
 import { getMangaTagName } from '@/util/mangaTags'
 import { withMediaStyle } from '@/util/media'
@@ -234,6 +254,7 @@ export default {
   components: {
     'acg17-footer': Acg17Footer,
     MangaTagEditor,
+    MangaTitleEditor,
     MangaTagPopover,
   },
   setup() {
@@ -258,6 +279,7 @@ export default {
     }
 
     const manga = reactive(createEmptyManga())
+    const editingTitle = ref(false)
 
     const relatedManga = reactive([])
 
@@ -581,6 +603,7 @@ export default {
     })
 
     watch(() => route.params.id, () => {
+      editingTitle.value = false
       isTagManagementMode.value = false
       closeTagEditor()
       loadMangaDetail()
@@ -783,6 +806,7 @@ export default {
       loadError,
       hasLoaded,
       displayTitle,
+      editingTitle,
       originalTitle,
       updateTimeText,
       showOriginalSubtitle,
@@ -898,11 +922,18 @@ export default {
   height: auto;
 }
 
+.manga-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .manga-title {
   font-size: 28px;
   font-weight: bold;
   color: #2c3e50;
-  margin: 0 0 6px;
+  margin: 0;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1403,7 +1434,8 @@ export default {
 }
 
 /* 编辑按钮样式 */
-.edit-tag-btn {
+.edit-btn {
+  flex-shrink: 0;
   background: none;
   border: 1px solid #e9ecef;
   border-radius: 4px;
@@ -1415,12 +1447,12 @@ export default {
   justify-content: center;
 }
 
-.edit-tag-btn:hover {
+.edit-btn:hover {
   border-color: #409eff;
   background-color: #f0f8ff;
 }
 
-.edit-tag-btn:disabled {
+.edit-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -1431,7 +1463,7 @@ export default {
   fill: #6c757d;
 }
 
-.edit-tag-btn:hover .edit-icon {
+.edit-btn:hover .edit-icon {
   fill: #409eff;
 }
 

@@ -39,6 +39,7 @@ export default createStore({
       },
       manga: {
         isRecycle: false,
+        titleRevision: 0,
       },
       anime: {
         isRecycle: false,
@@ -52,6 +53,9 @@ export default createStore({
     }
   },
   mutations: {
+    markMangaTitlesChanged(state) {
+      state.pageStates.manga.titleRevision += 1
+    },
     // 设置访问令牌
     setAccessToken(state, newValue) {
       state.accessToken = newValue

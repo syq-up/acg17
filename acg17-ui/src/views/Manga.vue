@@ -111,6 +111,7 @@
 <script>
 import { reactive, onMounted, onUnmounted, onActivated, onDeactivated, watch, ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router';
+import { useStore } from 'vuex'
 import { withMediaStyle } from '@/util/media'
 import server from '@/util/request';
 
@@ -142,6 +143,7 @@ export default {
     MangaFilterPanel,
   },
   setup() {
+    const store = useStore()
     const router = useRouter()
     const route = useRoute()
 
@@ -166,7 +168,9 @@ export default {
     const activeTitle = computed(() => normalizeTitle(route.query.title))
     const selectedTagIds = computed(() => parseTagIds(route.query.tagIds))
     const selectedTagKey = computed(() => selectedTagIds.value.join(','))
-    const activeFilterKey = computed(() => JSON.stringify([activeTitle.value, selectedTagKey.value]))
+    const listKey = computed(() => JSON.stringify([
+      activeTitle.value, selectedTagKey.value, store.state.pageStates.manga.titleRevision,
+    ]))
     const hasTitleFilter = computed(() => activeTitle.value.length > 0)
     const hasActiveTags = computed(() => selectedTagIds.value.length > 0)
     const hasActiveFilters = computed(() => hasTitleFilter.value || hasActiveTags.value)
@@ -180,7 +184,7 @@ export default {
     })
     const coverErrorIds = reactive(new Set())
     const pageActive = ref(false)
-    let loadedFilterKey = activeFilterKey.value
+    let loadedListKey = listKey.value
     let mangaRequestVersion = 0
 
     // 分页加载漫画，用于无限滚动
@@ -263,8 +267,7 @@ export default {
     function updateFilters({ title = activeTitle.value, tagIds = selectedTagIds.value } = {}) {
       const normalizedTitle = normalizeTitle(title)
       const normalizedTagIds = parseTagIds(tagIds)
-      const nextFilterKey = JSON.stringify([normalizedTitle, normalizedTagIds.join(',')])
-      if (nextFilterKey === activeFilterKey.value) return
+      if (normalizedTitle === activeTitle.value && normalizedTagIds.join(',') === selectedTagKey.value) return
 
       const query = {}
       if (normalizedTitle) query.title = normalizedTitle
@@ -286,7 +289,7 @@ export default {
 
     function resetMangaList() {
       mangaRequestVersion += 1
-      loadedFilterKey = activeFilterKey.value
+      loadedListKey = listKey.value
       manga.list = []
       manga.currentPage = 0
       manga.total = 0
@@ -302,9 +305,8 @@ export default {
       resetMangaList()
     })
 
-    // 监听标题和标签筛选变化，重新获取数据
-    watch(activeFilterKey, currentFilterKey => {
-      if (route.name === 'Manga' && currentFilterKey !== loadedFilterKey) {
+    watch(listKey, currentListKey => {
+      if (route.name === 'Manga' && currentListKey !== loadedListKey) {
         resetMangaList()
       }
     })
@@ -323,7 +325,7 @@ export default {
     })
 
     onActivated(() => {
-      if (activeFilterKey.value !== loadedFilterKey) {
+      if (listKey.value !== loadedListKey) {
         resetMangaList()
       }
       activatePage()
