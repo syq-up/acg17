@@ -13,9 +13,11 @@
   >
     <template #reference><slot /></template>
     <div class="manga-tag-description">
-      <div class="tag-heading">{{ getMangaTagName(tag) }}</div>
-      <div v-if="categoryName" class="tag-category">{{ categoryName }}</div>
-      <div v-if="tag.raw" class="tag-raw"><span>原始标签</span><code>{{ tag.raw }}</code></div>
+      <div class="tag-heading">
+        <span class="tag-name">{{ getMangaTagName(tag) }}</span>
+        <code v-if="tag.raw" class="tag-raw">{{ tag.raw }}</code>
+        <span v-if="categoryName" class="tag-category">{{ categoryName }}</span>
+      </div>
       <p v-if="description" class="tag-intro">{{ description }}</p>
       <div v-if="references.length" class="tag-references">
         <div class="tag-references-label">参考链接</div>
@@ -85,34 +87,41 @@ const hasDetails = computed(() => {
 }
 
 .tag-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.tag-name {
   font-size: 16px;
   font-weight: 600;
 }
 
-.tag-category {
-  color: #909399;
+.tag-raw {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f5f3f8;
+  color: #606266;
   font-size: 12px;
 }
 
-.tag-raw {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+.tag-category {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
   color: #909399;
   font-size: 12px;
 }
 
-.tag-raw code {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #f5f3f8;
-  color: #606266;
-  font-size: inherit;
+.tag-raw + .tag-category::before {
+  content: '';
+  height: 12px;
+  border-left: 1px solid #dcdfe6;
 }
 
 .tag-intro {
-  margin: 0;
+  margin: 4px 0 0;
   white-space: pre-line;
   font-size: 13px;
   line-height: 1.8;
