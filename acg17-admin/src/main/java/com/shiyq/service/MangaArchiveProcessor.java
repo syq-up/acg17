@@ -9,17 +9,20 @@ import org.springframework.util.unit.DataSize;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipFile;
 
 /**
  * 校验并展开漫画 ZIP，将不同来源的目录和图片名称规范化为统一结构。
@@ -111,9 +114,10 @@ public class MangaArchiveProcessor {
         int fileCount = 0;
         long totalExtractedBytes = 0L;
 
-        try (ZipInputStream input = new ZipInputStream(new FileInputStream(zipFile))) {
-            ZipEntry entry;
-            while ((entry = input.getNextEntry()) != null) {
+        try (ZipFile archive = new ZipFile(zipFile)) {
+            Enumeration<? extends ZipEntry> entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
                 entryCount++;
                 if (entryCount > maxZipEntries) {
                     throw new IOException("压缩包文件条目过多，最多允许" + maxZipEntries + "个");
@@ -133,7 +137,9 @@ public class MangaArchiveProcessor {
                     }
                     Files.createDirectories(entryPath.getParent());
                     long entryExtractedBytes = 0L;
-                    try (OutputStream output = Files.newOutputStream(entryPath,
+                    CRC32 crc = new CRC32();
+                    try (InputStream input = archive.getInputStream(entry);
+                         OutputStream output = Files.newOutputStream(entryPath,
                             StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
                         byte[] buffer = new byte[8192];
                         int length;
@@ -148,13 +154,19 @@ public class MangaArchiveProcessor {
                                 throw new IOException("压缩包累计解压大小超过限制");
                             }
                             output.write(buffer, 0, length);
+                            crc.update(buffer, 0, length);
                             entryExtractedBytes += length;
                             totalExtractedBytes += length;
                         }
                     }
+                    if (entryExtractedBytes != declaredSize) {
+                        throw new IOException("压缩包内文件大小不匹配: " + entry.getName());
+                    }
+                    if (crc.getValue() != entry.getCrc()) {
+                        throw new IOException("压缩包内文件CRC校验失败: " + entry.getName());
+                    }
                     fileCount++;
                 }
-                input.closeEntry();
             }
         } catch (IOException e) {
             throw new IOException("解压文件失败: " + e.getMessage(), e);
